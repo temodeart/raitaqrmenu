@@ -83,6 +83,9 @@
   .h-price{text-transform:none;font-size:.6em;margin-left:.35em;color:var(--teal);vertical-align:.12em;white-space:nowrap}
   .today{background:var(--red);color:var(--cream);border-radius:999px;padding:3px 10px;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
   .special.happy{margin:6px 0 0}
+  .month{margin:12px auto 0;background:var(--amber);color:var(--teal);border-radius:14px;padding:12px 16px;text-align:left}
+  .month small{display:block;font-family:var(--display);font-weight:900;font-size:18px;color:var(--red);text-transform:uppercase;line-height:1.1}
+  .month b{display:block;margin-top:4px;font-size:16px;font-weight:800}
   .special.happy.on{background:#FFF4DC;border:1.5px solid var(--amber);animation:glow 2.4s ease-in-out infinite}
   .special .pr{font-family:var(--display);font-size:24px}
 
@@ -105,6 +108,10 @@
       <div><small>Wi‑Fi · LIGHTHOUSE</small><span>Password: Raita123</span></div>
       <button id="copyWifi" type="button">Copy</button>
     </div>
+    <div class="month">
+      <small>This month&#39;s special</small>
+      <b>Mulled Wine · Irish Coffee</b>
+    </div>
   </div>
 
   <nav class="cats" aria-label="Menu categories"><div class="cats-scroll" id="cats"></div></nav>
@@ -114,7 +121,8 @@
     <div class="bye">See you under<br>the light</div>
     <p>Харшилтай бол хэлээрэй · Tell us about allergies</p>
     <p>Instagram <a href="https://www.instagram.com/raita_lighthouse/">@raita_lighthouse</a></p>
-    <p>Tel <a href="tel:+97688869924">8886-9924</a></p>
+    <p>Монгол банкны баруун талд, Голомт банктай байр</p>
+    <p>Tel <a href="tel:+97688869924">8886-9924</a> · <a href="tel:+97686999000">8699-9000</a></p>
   </footer>
 </div>
 <div class="toast" id="toast" role="status"></div>
@@ -123,7 +131,7 @@
 /* ===== MENU DATA — edit here =====
    Prices in thousands of ₮ (30 → "30k"). Two-column groups use p:[50ml, bottle]; null = not sold. */
 const MENU = [
-  { id:'cocktails', name:'Cocktails', mn:'Коктейль', art:'cocktail', style:'cocktail', groups:[
+  { id:'cocktails', name:'Cocktails', mn:'Коктейль', art:'cocktail', style:'cocktail', happy:true, groups:[
     { items:[
       ['Aperol Spritz','Aperol, Prosecco, Soda',30],
       ['Choya Spritz','Choya, Prosecco, Soda',35],
@@ -221,16 +229,16 @@ const weekday = () => { const d = todayUB(); return d >= 1 && d <= 5; };
 function isDay(){ const h = hourUB(); return h >= DAY_FROM && h < EVENING_FROM; }
 function isServing(){ const h = hourUB(); return weekday() && h >= SERVE_FROM && h < SERVE_TO; }
 function isLunchTime(){ const h = hourUB(); return weekday() && h >= DAY_FROM && h < SERVE_TO; }
-/* Happy hour: every day 12:00–19:59, all beers 2+1. Beer & Wine moves up while it runs. */
+/* Happy hour: every day 12:00–19:59, beers & cocktails 2+1. Both move up while it runs. */
 const HAPPY_FROM = 12, HAPPY_TO = 20;
 function isHappy(){ const h = hourUB(); return h >= HAPPY_FROM && h < HAPPY_TO; }
-function liveFor(id){ return (id === 'lunch' && isServing()) || (id === 'beer-wine' && isHappy()); }
+function liveFor(id){ return (id === 'lunch' && isServing()) || ((id === 'beer-wine' || id === 'cocktails') && isHappy()); }
 function ordered(){
   let order = isDay() ? DAY_ORDER : NIGHT_ORDER;
   if (isHappy()){
-    order = order.filter(id => id !== 'beer-wine');
-    if (isDay()) order.splice(order.indexOf('food') + 1, 0, 'beer-wine');
-    else order.unshift('beer-wine');
+    order = order.filter(id => id !== 'beer-wine' && id !== 'cocktails');
+    if (isDay()) order.splice(order.indexOf('food') + 1, 0, 'beer-wine', 'cocktails');
+    else order.unshift('cocktails', 'beer-wine');
   }
   const byId = id => MENU.find(c => c.id === id);
   const main = order.map(byId).filter(Boolean);
@@ -273,7 +281,7 @@ function catHTML(c){
       : `<div class="g-head one"><h3>${g.name}</h3>${g.day===todayUB()?'<span class="today">Today</span>':g.note?`<span>${g.note}</span>`:''}</div>`;
     return `<div class="group">${head}${g.items.map(i => rowHTML(i, two)).join('')}</div>`;
   }).join('');
-  const hh = c.happy ? `<div class="special happy${isHappy()?' on':''}"><div><b>Happy hour</b><span>All beers · every day 12:00–20:00</span></div><span class="pr">2+1</span></div>` : '';
+  const hh = c.happy ? `<div class="special happy${isHappy()?' on':''}"><div><b>Happy hour</b><span>Beers &amp; cocktails · every day 12:00–20:00</span></div><span class="pr">2+1</span></div>` : '';
   const sp = c.special ? `<div class="special"><div><b>${c.special[0]}</b><span>${c.special[1]}</span></div><span class="pr">${k(c.special[2])}</span></div>` : '';
   return `<section class="cat" id="s-${c.id}" aria-labelledby="h-${c.id}">
     <div class="cat-head"><div><h2 id="h-${c.id}">${c.name.replace(' & ', ' &amp;<br>')}${c.lunch?`<span class="h-price">${k(c.lunch.price)}</span>`:''}</h2>${c.lunch&&isServing()?'<span class="serving"><i class="dot"></i>Serving now</span>':''}${c.happy&&isHappy()?'<span class="serving"><i class="dot"></i>Happy hour now</span>':''}<p>${c.mn}</p></div>${art}</div>
